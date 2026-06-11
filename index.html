@@ -230,6 +230,22 @@
     </style>
   </head>
   <body class="antialiased overflow-x-hidden">
+    <audio id="background-music" autoplay loop preload="auto" hidden>
+      <source
+        src="./Christina%20Perri%20-%20A%20Thousand%20Years%20%5BOfficial%20Music%20Video%5D%20%5BrtOvBOTyX00%5D.opus"
+        type="audio/ogg; codecs=opus"
+      />
+    </audio>
+    <button
+      id="music-toggle"
+      type="button"
+      aria-label="Pausar música"
+      class="fixed bottom-6 right-6 z-[60] inline-flex items-center justify-center w-14 h-14 rounded-full bg-surface/90 border-2 border-secondary/50 text-secondary shadow-xl shadow-black/30 backdrop-blur-md hover:scale-105 hover:brightness-110 active:scale-95 transition-all duration-300"
+    >
+      <span id="music-toggle-icon" class="material-symbols-outlined"
+        >pause</span
+      >
+    </button>
     <!-- Header Navigation Shell -->
     <header
       class="docked full-width top-0 sticky z-50 bg-surface/90 dark:bg-surface/90 border-b-2 border-secondary/30 backdrop-blur-md shadow-md"
@@ -508,6 +524,68 @@
       </div>
     </main>
     <script>
+      // Background music autoplay
+      const backgroundMusic = document.getElementById("background-music");
+      const musicToggle = document.getElementById("music-toggle");
+      const musicToggleIcon = document.getElementById("music-toggle-icon");
+
+      function updateMusicToggle(isPlaying) {
+        if (!musicToggle || !musicToggleIcon) return;
+
+        musicToggleIcon.textContent = isPlaying ? "pause" : "play_arrow";
+        musicToggle.setAttribute(
+          "aria-label",
+          isPlaying ? "Pausar música" : "Reproducir música",
+        );
+      }
+
+      function tryPlayBackgroundMusic() {
+        if (!backgroundMusic) return;
+
+        const playPromise = backgroundMusic.play();
+
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(() => {
+            updateMusicToggle(false);
+
+            const resumePlayback = () => {
+              backgroundMusic.play().then(() => updateMusicToggle(true)).catch(() => {});
+              window.removeEventListener("click", resumePlayback);
+              window.removeEventListener("touchstart", resumePlayback);
+              window.removeEventListener("keydown", resumePlayback);
+            };
+
+            window.addEventListener("click", resumePlayback, { once: true });
+            window.addEventListener("touchstart", resumePlayback, {
+              once: true,
+            });
+            window.addEventListener("keydown", resumePlayback, { once: true });
+          });
+        } else {
+          updateMusicToggle(!backgroundMusic.paused);
+        }
+      }
+
+      if (musicToggle) {
+        musicToggle.addEventListener("click", () => {
+          if (!backgroundMusic) return;
+
+          if (backgroundMusic.paused) {
+            backgroundMusic.play().then(() => updateMusicToggle(true)).catch(() => {});
+            return;
+          }
+
+          backgroundMusic.pause();
+          updateMusicToggle(false);
+        });
+      }
+
+      backgroundMusic?.addEventListener("play", () => updateMusicToggle(true));
+      backgroundMusic?.addEventListener("pause", () => updateMusicToggle(false));
+
+      window.addEventListener("load", tryPlayBackgroundMusic);
+      updateMusicToggle(true);
+
       // Countdown Logic
       const targetDate = new Date("July 18, 2026 14:30:00").getTime();
 
